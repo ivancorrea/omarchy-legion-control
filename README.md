@@ -71,7 +71,7 @@ sudo ~/.config/omarchy/plugins/ivancorrea.legion-control/uninstall-helper.sh
 
 ## Translations
 
-Strings live in `i18n/<language>.json`, one file per Omarchy language code. English and Brazilian Portuguese are included, and the widget follows the language picked in Omarchy under Setup > Language. To add a language, copy `i18n/en.json` and translate the values.
+Strings live in `i18n/<language>.json`, one file per Omarchy language code. English, Spanish and Brazilian Portuguese are included, and the widget follows the language picked in Omarchy under Setup > Language. To add a language, copy `i18n/en.json` and translate the values.
 
 ## License
 
