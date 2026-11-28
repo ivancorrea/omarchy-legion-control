@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "ivancorrea.legion-control",
+  "name": "Legion Control",
+  "version": "1.0.0",
+  "author": "Ivan Correa",
+  "license": "MIT",
+  "description": "Performance modes, custom power limits, battery charging and keyboard settings for Lenovo Legion and LOQ laptops",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Panel.qml" },
+  "barWidget": {
+    "displayName": "Legion Control",
+    "description": "Performance modes, custom power limits, battery charging and keyboard settings for Lenovo Legion and LOQ laptops",
+    "category": "System",
+    "allowMultiple": false
+  }
+}

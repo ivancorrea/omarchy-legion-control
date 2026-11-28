@@ -1,0 +1,83 @@
+#!/bin/bash -p
+# Root helper for the Legion Control Omarchy plugin. It is the only part that
+# writes to the hardware, and it accepts a fixed set of settings, each checked
+# against the choices or limits the firmware itself reports.
+#
+#   legion-control-helper profile <choice>      platform profile (Fn+Q modes)
+#   legion-control-helper attr <name> <value>   custom-mode power/thermal limit
+#   legion-control-helper fnlock 0|1
+#   legion-control-helper usbcharging 0|1
+#   legion-control-helper chargetype <type>     battery charge type
+#
+# Runs via pkexec; the polkit policy lets the active local user call it.
+# "#!/bin/bash -p" keeps BASH_ENV and exported functions from the caller out.
+
+set -euo pipefail
+PATH=/usr/bin:/bin
+
+die() { echo "legion-control-helper: $*" >&2; exit 1; }
+
+first_match() { local p; for p in "$@"; do [[ -e $p ]] && { echo "$p"; return 0; }; done; return 1; }
+
+profile_dir() {
+  local d
+  for d in /sys/class/platform-profile/*; do
+    [[ $(<"$d/name") == "lenovo-wmi-gamezone" ]] && { echo "$d"; return 0; }
+  done
+  return 1
+}
+
+ideapad_dir() { first_match /sys/bus/platform/devices/VPC2004:*; }
+
+battery_dir() {
+  local b
+  for b in /sys/class/power_supply/*; do
+    [[ $(<"$b/type") == "Battery" && -w $b/charge_types ]] && { echo "$b"; return 0; }
+  done
+  return 1
+}
+
+attrs_dir() { first_match /sys/class/firmware-attributes/lenovo-wmi-other-*/attributes; }
+
+is_uint() { [[ $1 =~ ^[0-9]{1,4}$ ]]; }
+
+(( $# == 2 || $# == 3 )) || die "usage: profile|attr|fnlock|usbcharging|chargetype ..."
+
+case $1 in
+  profile)
+    (( $# == 2 )) || die "usage: profile <choice>"
+    d=$(profile_dir) || die "no lenovo-wmi-gamezone platform profile"
+    choices=" $(<"$d/choices") "
+    [[ $2 =~ ^[a-z-]+$ && $choices == *" $2 "* ]] || die "unknown profile: $2"
+    echo "$2" > "$d/profile"
+    ;;
+  attr)
+    (( $# == 3 )) || die "usage: attr <name> <value>"
+    case $2 in
+      cpu_temp|gpu_temp|gpu_nv_ac_offset|gpu_nv_ctgp|ppt_pl1_spl|ppt_pl2_sppt) ;;
+      *) die "attribute not allowed: $2" ;;
+    esac
+    is_uint "$3" || die "value must be a whole number"
+    a=$(attrs_dir) || die "no lenovo-wmi-other firmware attributes"
+    [[ -d $a/$2 ]] || die "attribute not present: $2"
+    min=$(<"$a/$2/min_value"); max=$(<"$a/$2/max_value")
+    (( $3 >= min && $3 <= max )) || die "$2 must be between $min and $max"
+    echo "$3" > "$a/$2/current_value"
+    ;;
+  fnlock|usbcharging)
+    (( $# == 2 )) || die "usage: $1 0|1"
+    [[ $2 == 0 || $2 == 1 ]] || die "value must be 0 or 1"
+    d=$(ideapad_dir) || die "no ideapad device"
+    f=$d/fn_lock; [[ $1 == usbcharging ]] && f=$d/usb_charging
+    [[ -e $f ]] || die "$1 not supported"
+    echo "$2" > "$f"
+    ;;
+  chargetype)
+    (( $# == 2 )) || die "usage: chargetype <type>"
+    b=$(battery_dir) || die "no battery with charge_types"
+    types=" $(sed 's/[][]//g' "$b/charge_types") "
+    [[ $2 =~ ^[A-Za-z_]+$ && $types == *" $2 "* ]] || die "unknown charge type: $2"
+    echo "$2" > "$b/charge_types"
+    ;;
+  *) die "unknown command: $1" ;;
+esac

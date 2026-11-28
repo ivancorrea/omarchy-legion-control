@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Original "cut O" mark used by the Legion Control plugin -->
+  <g fill="none" stroke="#e8e8e8" stroke-width="12.8" stroke-linecap="butt">
+    <path d="M 55.01 20.78 A 25.6 25.6 0 0 1 20.78 55.01"/>
+    <path d="M 8.99 43.22 A 25.6 25.6 0 0 1 43.22 8.99"/>
+  </g>
+</svg>
