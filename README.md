@@ -26,6 +26,16 @@ On laptops without these drivers the widget hides itself.
 
 Tested on a Lenovo Legion 5 15IAX11 (Intel Arrow Lake + RTX 5070): performance modes, battery charge types, the toggles and the 60 Hz switch. The custom-mode sliders are shown and wired to the helper but have had little real-world use yet. Reports from other Legion and LOQ models are welcome.
 
+## NVIDIA GPU power: enable nvidia-powerd
+
+On Legion laptops with an NVIDIA GPU, the GPU power settings (cTGP and Dynamic Boost) only take effect while NVIDIA's `nvidia-powerd` service runs. Without it the GPU stays at its base power limit whatever mode is selected. `nvidia-smi -q -d POWER` then shows a current limit equal to the default (50 W on an RTX 5070 Laptop). The service ships with `nvidia-utils` but is not enabled by default:
+
+```bash
+sudo systemctl enable --now nvidia-powerd
+```
+
+After that the current limit follows cTGP, and Dynamic Boost adds to it under load. On AC power its log may show `DC power limits table is not supported`; that table is for battery power and the message can be ignored.
+
 ## Install
 
 ```bash
