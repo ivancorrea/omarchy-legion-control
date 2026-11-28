@@ -2,7 +2,7 @@
 
 A bar widget for [Omarchy](https://omarchy.org) that controls the hardware settings of Lenovo Legion and LOQ laptops: performance mode, custom power limits, battery charging, Fn Lock, USB charging and the built-in screen's refresh rate on battery.
 
-![Legion Control panel](screenshots/panel.png)
+![Legion Control panel](screenshots/panel-v2.png)
 
 Not affiliated with or endorsed by Lenovo. "Legion" and "LOQ" are Lenovo trademarks, used here only to say which laptops the plugin works with.
 
