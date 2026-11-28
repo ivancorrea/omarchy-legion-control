@@ -353,13 +353,20 @@ Panel {
             id: modeFlow
             width: parent.width
             spacing: Style.space(6)
-            readonly property real cellWidth: (width - spacing * 2) / 3
+            // Two buttons on the first row, the rest share the second.
+            readonly property int firstRow: Math.min(2, root.availableModes.length)
+            readonly property int secondRow: Math.max(1, root.availableModes.length - firstRow)
+            function cellWidth(index) {
+              var n = index < firstRow ? firstRow : secondRow
+              return Math.floor((width - spacing * (n - 1)) / n)
+            }
 
             Repeater {
               model: root.availableModes
               Button {
                 required property var modelData
-                width: modeFlow.cellWidth
+                required property int index
+                width: modeFlow.cellWidth(index)
                 iconText: modelData.glyph
                 iconSize: Style.font.title
                 text: strings.t(modelData.key)
