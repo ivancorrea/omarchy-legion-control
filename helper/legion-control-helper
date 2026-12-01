@@ -1,4 +1,4 @@
-#!/bin/bash -p
+#!/usr/bin/bash -p
 # Root helper for the Legion Control Omarchy plugin. It is the only part that
 # writes to the hardware, and it accepts a fixed set of settings, each checked
 # against the choices or limits the firmware itself reports.
@@ -9,11 +9,12 @@
 #   legion-control-helper usbcharging 0|1
 #   legion-control-helper chargetype <type>     battery charge type
 #
-# Runs via pkexec; the polkit policy lets the active local user call it.
-# "#!/bin/bash -p" keeps BASH_ENV and exported functions from the caller out.
+# Installed by the legion-control-helper package as /usr/bin/legion-control-helper
+# and run via pkexec; the polkit policy lets the active local user call it.
+# "bash -p" keeps BASH_ENV and exported functions from the caller out.
 
 set -euo pipefail
-PATH=/usr/bin:/bin
+export PATH=/usr/bin LC_ALL=C
 
 die() { echo "legion-control-helper: $*" >&2; exit 1; }
 
@@ -32,14 +33,16 @@ ideapad_dir() { first_match /sys/bus/platform/devices/VPC2004:*; }
 battery_dir() {
   local b
   for b in /sys/class/power_supply/*; do
-    [[ $(<"$b/type") == "Battery" && -w $b/charge_types ]] && { echo "$b"; return 0; }
+    [[ $(<"$b/type") == "Battery" && -e $b/charge_types ]] && { echo "$b"; return 0; }
   done
   return 1
 }
 
 attrs_dir() { first_match /sys/class/firmware-attributes/lenovo-wmi-other-*/attributes; }
 
-is_uint() { [[ $1 =~ ^[0-9]{1,4}$ ]]; }
+# Canonical decimals only, so a value like 0144 is never read as octal.
+is_uint() { [[ $1 =~ ^(0|[1-9][0-9]{0,3})$ ]]; }
+is_limit() { [[ $1 =~ ^[0-9]{1,6}$ ]]; }
 
 (( $# == 2 || $# == 3 )) || die "usage: profile|attr|fnlock|usbcharging|chargetype ..."
 
@@ -49,7 +52,7 @@ case $1 in
     d=$(profile_dir) || die "no lenovo-wmi-gamezone platform profile"
     choices=" $(<"$d/choices") "
     [[ $2 =~ ^[a-z-]+$ && $choices == *" $2 "* ]] || die "unknown profile: $2"
-    echo "$2" > "$d/profile"
+    printf '%s\n' "$2" > "$d/profile"
     ;;
   attr)
     (( $# == 3 )) || die "usage: attr <name> <value>"
@@ -61,8 +64,9 @@ case $1 in
     a=$(attrs_dir) || die "no lenovo-wmi-other firmware attributes"
     [[ -d $a/$2 ]] || die "attribute not present: $2"
     min=$(<"$a/$2/min_value"); max=$(<"$a/$2/max_value")
-    (( $3 >= min && $3 <= max )) || die "$2 must be between $min and $max"
-    echo "$3" > "$a/$2/current_value"
+    is_limit "$min" && is_limit "$max" || die "unexpected limits for $2"
+    (( 10#$3 >= 10#$min && 10#$3 <= 10#$max )) || die "$2 must be between $min and $max"
+    printf '%s\n' "$3" > "$a/$2/current_value"
     ;;
   fnlock|usbcharging)
     (( $# == 2 )) || die "usage: $1 0|1"
@@ -70,14 +74,14 @@ case $1 in
     d=$(ideapad_dir) || die "no ideapad device"
     f=$d/fn_lock; [[ $1 == usbcharging ]] && f=$d/usb_charging
     [[ -e $f ]] || die "$1 not supported"
-    echo "$2" > "$f"
+    printf '%s\n' "$2" > "$f"
     ;;
   chargetype)
     (( $# == 2 )) || die "usage: chargetype <type>"
     b=$(battery_dir) || die "no battery with charge_types"
-    types=" $(sed 's/[][]//g' "$b/charge_types") "
+    types=$(<"$b/charge_types"); types=" ${types//[\[\]]/} "
     [[ $2 =~ ^[A-Za-z_]+$ && $types == *" $2 "* ]] || die "unknown charge type: $2"
-    echo "$2" > "$b/charge_types"
+    printf '%s\n' "$2" > "$b/charge_types"
     ;;
   *) die "unknown command: $1" ;;
 esac
