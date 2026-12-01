@@ -19,4 +19,6 @@ fi
 current=$(jq -r .refreshRate <<<"$mon")
 awk -v a="$current" -v b="$rate" 'BEGIN { exit !(a - b < 0.5 && b - a < 0.5) }' && exit 0
 x=$(jq -r .x <<<"$mon"); y=$(jq -r .y <<<"$mon"); scale=$(jq -r .scale <<<"$mon")
+[[ $name =~ ^[A-Za-z0-9-]+$ && $res =~ ^[0-9]+x[0-9]+$ && $rate =~ ^[0-9]+(\.[0-9]+)?$ &&
+   $x =~ ^-?[0-9]+$ && $y =~ ^-?[0-9]+$ && $scale =~ ^[0-9]+(\.[0-9]+)?$ ]] || exit 1
 hyprctl eval "hl.monitor({ output = \"$name\", mode = \"$res@$rate\", position = \"${x}x${y}\", scale = $scale })" >/dev/null

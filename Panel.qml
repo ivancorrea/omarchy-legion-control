@@ -19,7 +19,7 @@ Panel {
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
-  readonly property string helperPath: "/usr/local/bin/legion-control-helper"
+  readonly property string helperPath: "/usr/bin/legion-control-helper"
 
   // Discovered once by discover.sh
   property string profileDir: ""
@@ -27,6 +27,7 @@ Panel {
   property string ideapadDir: ""
   property string batteryDir: ""
   property bool helperInstalled: false
+  property bool helperOutdated: false
   property bool discovered: false
 
   // State read from sysfs
@@ -81,13 +82,13 @@ Panel {
   function parseDiscovery(raw) {
     var lines = String(raw).split("\n")
     for (var i = 0; i < lines.length; i++) {
-      var m = lines[i].match(/^([a-z_]+)=(\/sys\/[A-Za-z0-9_.:\/-]+|yes)$/)
+      var m = lines[i].match(/^([a-z_]+)=(\/sys\/[A-Za-z0-9_.:\/-]+|yes|outdated)$/)
       if (!m) continue
       if (m[1] === "profile_dir") profileDir = m[2]
       else if (m[1] === "attrs_dir") attrsDir = m[2]
       else if (m[1] === "ideapad_dir") ideapadDir = m[2]
       else if (m[1] === "battery_dir") batteryDir = m[2]
-      else if (m[1] === "helper") helperInstalled = true
+      else if (m[1] === "helper") { helperInstalled = m[2] === "yes"; helperOutdated = m[2] === "outdated" }
     }
     discovered = true
     refresh()
@@ -116,7 +117,7 @@ Panel {
   function runHelper(args) {
     if (!canWrite) return
     lastError = ""
-    actionProc.command = ["pkexec", helperPath].concat(args)
+    actionProc.command = ["/usr/bin/pkexec", helperPath].concat(args)
     actionProc.running = true
   }
 
@@ -125,9 +126,9 @@ Panel {
     lastError = ""
     // Standard modes also go through Omarchy so it remembers them per power source.
     var script = mode.ppd !== ""
-      ? "omarchy-powerprofiles-set autodetect \"$1\" >/dev/null 2>&1; exec pkexec \"$2\" profile \"$3\""
-      : "exec pkexec \"$2\" profile \"$3\""
-    actionProc.command = ["bash", "-c", script, "legion-control", mode.ppd, helperPath, mode.id]
+      ? "/usr/bin/omarchy-powerprofiles-set autodetect \"$1\" >/dev/null 2>&1; exec /usr/bin/pkexec \"$2\" profile \"$3\""
+      : "exec /usr/bin/pkexec \"$2\" profile \"$3\""
+    actionProc.command = ["/usr/bin/bash", "-c", script, "legion-control", mode.ppd, helperPath, mode.id]
     actionProc.running = true
   }
 
@@ -149,7 +150,7 @@ Panel {
     // Only touch the panel when the option is on, or to restore it after turning it off.
     if (!lowRefreshOnBattery && !rateLowered) return
     rateLowered = want === "low"
-    rateProc.command = ["bash", Qt.resolvedUrl("refresh-rate.sh").toString().replace("file://", ""), want]
+    rateProc.command = ["/usr/bin/bash", Qt.resolvedUrl("refresh-rate.sh").toString().replace("file://", ""), want]
     if (!rateProc.running) rateProc.running = true
   }
   property bool rateLowered: false
@@ -185,13 +186,13 @@ Panel {
   Process {
     id: discoverProc
     running: true
-    command: ["bash", Qt.resolvedUrl("discover.sh").toString().replace("file://", "")]
+    command: ["/usr/bin/bash", Qt.resolvedUrl("discover.sh").toString().replace("file://", "")]
     stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.parseDiscovery(text) }
   }
 
   Process {
     id: attrsProc
-    command: ["bash", "-c", "cd \"$1\" && for a in */; do a=${a%/}; [[ -r $a/current_value ]] && echo \"$a $(<$a/current_value) $(<$a/min_value) $(<$a/max_value)\"; done", "attrs", root.attrsDir]
+    command: ["/usr/bin/bash", "-c", "cd \"$1\" && for a in */; do a=${a%/}; [[ -r $a/current_value ]] && echo \"$a $(<$a/current_value) $(<$a/min_value) $(<$a/max_value)\"; done", "attrs", root.attrsDir]
     stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.parseAttrs(text) }
   }
 
@@ -324,7 +325,7 @@ Panel {
           width: parent.width
           wrapMode: Text.Wrap
           textFormat: Text.PlainText
-          text: strings.t("helperMissing")
+          text: root.helperOutdated ? strings.t("helperOutdated") : strings.t("helperMissing")
           color: root.bar.urgent
           font.family: root.bar.fontFamily
           font.pixelSize: Style.font.bodySmall

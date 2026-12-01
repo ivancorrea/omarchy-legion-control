@@ -25,7 +25,8 @@
   "fnLock": "Fn Lock (F1–F12 sin Fn)",
   "usbCharging": "Cargar USB con el portátil apagado o suspendido",
   "lowRefresh": "60 Hz en la pantalla del portátil con batería",
-  "helperMissing": "Solo lectura: instala el asistente para cambiar la configuración. En la carpeta del plugin, ejecuta: sudo ./install-helper.sh",
+  "helperMissing": "Solo lectura: instala el paquete legion-control-helper para cambiar la configuración. Consulta el README del plugin.",
+  "helperOutdated": "Solo lectura: el asistente instalado no es el que espera esta versión del plugin. Reinstala el paquete legion-control-helper como indica el README.",
   "errorDenied": "Permiso denegado. ¿Está instalado el asistente?",
   "errorFailed": "No se pudo cambiar la configuración."
 }

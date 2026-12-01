@@ -25,7 +25,8 @@
   "fnLock": "Fn Lock (F1–F12 without Fn)",
   "usbCharging": "Charge USB devices while off or asleep",
   "lowRefresh": "60 Hz on the built-in screen on battery",
-  "helperMissing": "Read-only: install the helper to change settings. In the plugin folder, run: sudo ./install-helper.sh",
+  "helperMissing": "Read-only: install the legion-control-helper package to change settings. See the plugin README.",
+  "helperOutdated": "Read-only: the installed helper is not the one this plugin version expects. Reinstall the legion-control-helper package as described in the README.",
   "errorDenied": "Permission denied. Is the helper installed?",
   "errorFailed": "The setting could not be changed."
 }

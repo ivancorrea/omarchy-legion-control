@@ -1,0 +1,30 @@
+# Maintainer: Ivan Correa
+#
+# Root helper and polkit policy for the Legion Control Omarchy plugin.
+# Every source is fetched from one fixed commit of the plugin repository and
+# checked against the sha256sums below, so files in the local plugin folder are
+# never what gets installed. No install scriptlet: pacman runs no package code.
+
+pkgname=legion-control-helper
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Root helper and polkit policy for the Legion Control Omarchy plugin"
+arch=(any)
+url="https://github.com/ivancorrea/omarchy-legion-control"
+license=(MIT)
+depends=(bash polkit)
+_commit=81c43ff44ae929697b7b19f483652381f75a40d6
+_raw="https://raw.githubusercontent.com/ivancorrea/omarchy-legion-control/$_commit"
+source=("legion-control-helper::$_raw/helper/legion-control-helper"
+        "io.github.ivancorrea.legion-control.policy::$_raw/helper/io.github.ivancorrea.legion-control.policy"
+        "LICENSE::$_raw/LICENSE")
+sha256sums=('e1431f7af52f8b823e3f97f44b33f80e1c3cf62140fc058d8becfc0ae4092bb7'
+            '53bfc02ffa915c842bf254726f2d4d880a2ee1ffab7782adf1126f2c87b44f14'
+            '6bc1a452191e6885d585b5e95431faf1ef188f1a669e055e26f8ac289f40ba89')
+
+package() {
+  install -Dm755 legion-control-helper "$pkgdir/usr/bin/legion-control-helper"
+  install -Dm644 io.github.ivancorrea.legion-control.policy \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.ivancorrea.legion-control.policy"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

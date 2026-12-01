@@ -42,14 +42,21 @@ After that the current limit follows cTGP, and Dynamic Boost adds to it under lo
 omarchy plugin add https://github.com/ivancorrea/omarchy-legion-control.git --enable
 ```
 
-Changing settings needs root, so the plugin comes with a small helper that does the writing. Install it once from the plugin folder:
+Changing settings needs root, so the writing is done by a small helper that ships as its own pacman package, `legion-control-helper`. Build and install it once:
 
 ```bash
-cd ~/.config/omarchy/plugins/ivancorrea.legion-control
-sudo ./install-helper.sh
+cd ~/.config/omarchy/plugins/ivancorrea.legion-control/packaging/helper && makepkg -si
 ```
 
-Until the helper is installed, the panel shows the current settings read-only.
+`makepkg` downloads the helper, its polkit policy and the license from one fixed commit of this repository and refuses to build unless each file matches the SHA-256 pinned in the [PKGBUILD](packaging/helper/PKGBUILD). The files in your local plugin folder are never what gets installed. `-si` then asks for your password and installs the package with pacman.
+
+Until the helper is installed, the panel shows the current settings read-only. It also stays read-only if the installed helper is not exactly the one this plugin version expects, and asks you to reinstall it.
+
+**Upgrading from 1.0.0:** remove the old hand-installed files first, otherwise pacman refuses to overwrite the policy:
+
+```bash
+sudo rm -f /usr/local/bin/legion-control-helper /usr/share/polkit-1/actions/io.github.ivancorrea.legion-control.policy
+```
 
 Move the widget on the bar like any other, for example next to the battery:
 
@@ -59,18 +66,26 @@ omarchy bar move ivancorrea.legion-control --before omarchy.power
 
 ## How changes are made
 
-Every hardware write goes through `/usr/local/bin/legion-control-helper`. The helper:
+Every hardware write goes through `/usr/bin/legion-control-helper`. The helper:
 
 - accepts only a fixed list of commands: performance mode, six custom-mode limits, Fn Lock, USB charging and battery charge type;
-- checks each value against the choices or minimum and maximum that the firmware itself reports, and refuses anything else;
+- checks each value against the choices or minimum and maximum that the firmware itself reports, and refuses anything else (numbers must be plain decimals);
 - runs through `pkexec`, with a polkit policy that lets the active local user call it without a password, and nobody else.
 
 The firmware enforces its own limits as well, so values outside Lenovo's ranges cannot be set. Higher power limits still mean more heat and fan noise.
 
+### Privilege boundary
+
+- **What runs as root:** only `/usr/bin/legion-control-helper`, started by `pkexec` with fixed arguments chosen in the panel. The panel calls `/usr/bin/pkexec` by absolute path and never runs anything from the plugin folder as root.
+- **How it gets there:** the `legion-control-helper` package. Its PKGBUILD pins the sources to a full commit SHA and their SHA-256 sums, and it has no install scriptlet, so pacman only copies files. `tests/check-packaging.sh` checks that the pins, the files in `helper/` and the plugin's own expectations agree before a release.
+- **Before every write:** at load the plugin checks that both installed files are regular root-owned files in root-owned directories, not writable by group or others, and that their SHA-256 matches the values pinned for this version. Otherwise it stays read-only.
+- **Polkit:** the action allows the active local session only, with no password, and only for that exact helper path. Inactive and remote sessions are refused.
+- **Out of scope:** malware already running as your user can hijack any command you type, including `sudo`. No install method can prevent that.
+
 To remove the helper:
 
 ```bash
-sudo ~/.config/omarchy/plugins/ivancorrea.legion-control/uninstall-helper.sh
+sudo pacman -Rns legion-control-helper
 ```
 
 ## Not included
