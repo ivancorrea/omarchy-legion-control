@@ -9,8 +9,9 @@
 #   legion-control-helper usbcharging 0|1
 #   legion-control-helper chargetype <type>     battery charge type
 #
-# Installed by the legion-control-helper package as /usr/bin/legion-control-helper
-# and run via pkexec; the polkit policy lets the active local user call it.
+# Installed by an administrator as /usr/local/bin/legion-control-helper after
+# checking its SHA-256 (see the README) and run via pkexec; the polkit policy
+# lets the active local user call it.
 # "bash -p" keeps BASH_ENV and exported functions from the caller out.
 
 set -euo pipefail
