@@ -45,21 +45,36 @@ After that the current limit follows cTGP, and Dynamic Boost adds to it under lo
 omarchy plugin add https://github.com/ivancorrea/omarchy-legion-control.git --enable
 ```
 
-Changing settings needs root, so the writing is done by a small helper that ships as its own pacman package, `legion-control-helper`. Build and install it once:
+Changing settings needs root, so the writing is done by a small helper, installed once by an administrator. Copy this command from [the README on GitHub](https://github.com/ivancorrea/omarchy-legion-control#install), not from the copy in your plugin folder, and run it:
 
 ```bash
-cd ~/.config/omarchy/plugins/ivancorrea.legion-control/packaging/helper && makepkg -si
+sudo -k /usr/bin/bash --noprofile --norc -euo pipefail -c '
+export PATH=/usr/bin LC_ALL=C
+umask 022
+cd /
+commit=cbad2c0cd8c1a586084e697dc4cc37b75d2d049c
+src="https://raw.githubusercontent.com/ivancorrea/omarchy-legion-control/$commit/helper"
+stage=$(mktemp -d /root/legion-control.XXXXXXXXXX)
+trap "rm -rf -- $stage" EXIT
+for f in legion-control-helper io.github.ivancorrea.legion-control.policy; do
+  curl -q --proto =https --tlsv1.2 -fsS --max-redirs 0 --max-filesize 65536 --max-time 30 -o "$stage/$f" "$src/$f"
+done
+cd "$stage"
+printf "%s  %s\n" \
+  a2a069987db55e201e2b1a4a15d28e4557a4a6a213d438ad7449d4845fa52813 legion-control-helper \
+  a249d942137ca98f9f1066ba12239983213a533e0d3d48122c410fcdf48be43e io.github.ivancorrea.legion-control.policy |
+  sha256sum --check --strict
+install -o root -g root -m 0755 legion-control-helper /usr/local/bin/legion-control-helper
+install -o root -g root -m 0644 io.github.ivancorrea.legion-control.policy /usr/share/polkit-1/actions/io.github.ivancorrea.legion-control.policy
+echo "Legion Control helper installed."
+'
 ```
 
-`makepkg` downloads the helper, its polkit policy and the license from one fixed commit of this repository and refuses to build unless each file matches the SHA-256 pinned in the [PKGBUILD](packaging/helper/PKGBUILD). The files in your local plugin folder are never what gets installed. `-si` then asks for your password and installs the package with pacman.
+Run as root, the command downloads the helper and its polkit policy from one fixed commit of this repository into a private folder under `/root`, checks each file against the SHA-256 written in the command itself, and installs them only if both match. It never reads anything from your plugin folder, so nothing a program running as your user can change there ends up as root.
 
-Until the helper is installed, the panel shows the current settings read-only. It also stays read-only if the installed helper is not exactly the one this plugin version expects, and asks you to reinstall it.
+Until the helper is installed, the panel shows the current settings read-only. It also stays read-only if the installed helper is not exactly the one this plugin version expects, and asks you to run the command again.
 
-**Upgrading from 1.0.0:** remove the old hand-installed files first, otherwise pacman refuses to overwrite the policy:
-
-```bash
-sudo rm -f /usr/local/bin/legion-control-helper /usr/share/polkit-1/actions/io.github.ivancorrea.legion-control.policy
-```
+**Upgrading from 1.1.0**, which used a `legion-control-helper` pacman package: remove it first with `sudo pacman -Rns legion-control-helper`. Version 1.0.0 files are simply replaced.
 
 Move the widget on the bar like any other, for example next to the battery:
 
@@ -69,7 +84,7 @@ omarchy bar move ivancorrea.legion-control --before omarchy.power
 
 ## How changes are made
 
-Every hardware write goes through `/usr/bin/legion-control-helper`. The helper:
+Every hardware write goes through `/usr/local/bin/legion-control-helper`. The helper:
 
 - accepts only a fixed list of commands: performance mode, six custom-mode limits, Fn Lock, USB charging and battery charge type;
 - checks each value against the choices or minimum and maximum that the firmware itself reports, and refuses anything else (numbers must be plain decimals);
@@ -79,8 +94,8 @@ The firmware enforces its own limits as well, so values outside Lenovo's ranges 
 
 ### Privilege boundary
 
-- **What runs as root:** only `/usr/bin/legion-control-helper`, started by `pkexec` with fixed arguments chosen in the panel. The panel calls `/usr/bin/pkexec` by absolute path and never runs anything from the plugin folder as root.
-- **How it gets there:** the `legion-control-helper` package. Its PKGBUILD pins the sources to a full commit SHA and their SHA-256 sums, and it has no install scriptlet, so pacman only copies files. `tests/check-packaging.sh` checks that the pins, the files in `helper/` and the plugin's own expectations agree before a release.
+- **What runs as root:** only `/usr/local/bin/legion-control-helper`, started by `pkexec` with fixed arguments chosen in the panel, plus the install command above when you run it. The panel calls `/usr/bin/pkexec` by absolute path and never runs anything from the plugin folder as root.
+- **How it gets there:** the install command is the trust anchor. It names a full commit SHA and the SHA-256 of both files, root downloads them over HTTPS into a root-owned folder, and installs nothing unless both digests match. `tests/check-pins.sh` checks before a release that the command, the files in `helper/` at that commit and the plugin's own expectations agree.
 - **Before every write:** at load the plugin checks that both installed files are regular root-owned files in root-owned directories, not writable by group or others, and that their SHA-256 matches the values pinned for this version. Otherwise it stays read-only.
 - **Polkit:** the action allows the active local session only, with no password, and only for that exact helper path. Inactive and remote sessions are refused.
 - **Out of scope:** malware already running as your user can hijack any command you type, including `sudo`. No install method can prevent that.
@@ -88,7 +103,7 @@ The firmware enforces its own limits as well, so values outside Lenovo's ranges 
 To remove the helper:
 
 ```bash
-sudo pacman -Rns legion-control-helper
+sudo rm -f /usr/local/bin/legion-control-helper /usr/share/polkit-1/actions/io.github.ivancorrea.legion-control.policy
 ```
 
 ## Not included

@@ -2,12 +2,12 @@
 # Runs once when the plugin loads. Prints key=value lines naming the sysfs
 # directories the panel reads, and whether the root helper is installed.
 
-helper=/usr/bin/legion-control-helper
+helper=/usr/local/bin/legion-control-helper
 policy=/usr/share/polkit-1/actions/io.github.ivancorrea.legion-control.policy
-# Digests of the files the legion-control-helper package installs; they match
-# sha256sums in packaging/helper/PKGBUILD (tests/check-packaging.sh checks this).
-helper_sha256=e1431f7af52f8b823e3f97f44b33f80e1c3cf62140fc058d8becfc0ae4092bb7
-policy_sha256=53bfc02ffa915c842bf254726f2d4d880a2ee1ffab7782adf1126f2c87b44f14
+# Digests of the files the README install command installs; they match the
+# digests in that command (tests/check-pins.sh checks this).
+helper_sha256=a2a069987db55e201e2b1a4a15d28e4557a4a6a213d438ad7449d4845fa52813
+policy_sha256=a249d942137ca98f9f1066ba12239983213a533e0d3d48122c410fcdf48be43e
 
 # Root-owned and not writable by group or others.
 root_only() {
@@ -35,9 +35,9 @@ for b in /sys/class/power_supply/*; do
   [[ $(<"$b/type") == "Battery" && -e $b/charge_types ]] && echo "battery_dir=$b" && break
 done
 # Writes stay off unless both files are exactly the reviewed ones. Anything
-# else found, including the old /usr/local/bin install, asks for a reinstall.
-if trusted "$helper" "$helper_sha256" && trusted "$policy" "$policy_sha256"; then
+# else found, including the 1.1.0 package in /usr/bin, asks for a reinstall.
+if trusted "$helper" "$helper_sha256" && trusted "$policy" "$policy_sha256" && [[ ! -e /usr/bin/legion-control-helper ]]; then
   echo "helper=yes"
-elif [[ -e $helper || -e $policy || -e /usr/local/bin/legion-control-helper ]]; then
+elif [[ -e $helper || -e $policy || -e /usr/bin/legion-control-helper ]]; then
   echo "helper=outdated"
 fi

@@ -19,7 +19,7 @@ Panel {
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
-  readonly property string helperPath: "/usr/bin/legion-control-helper"
+  readonly property string helperPath: "/usr/local/bin/legion-control-helper"
 
   // Discovered once by discover.sh
   property string profileDir: ""

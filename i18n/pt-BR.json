@@ -25,8 +25,8 @@
   "fnLock": "Fn Lock (F1–F12 sem Fn)",
   "usbCharging": "Carregar USB com o notebook desligado ou suspenso",
   "lowRefresh": "60 Hz na tela do notebook na bateria",
-  "helperMissing": "Somente leitura: instale o pacote legion-control-helper para alterar as configurações. Veja o README do plugin.",
-  "helperOutdated": "Somente leitura: o auxiliar instalado não é o que esta versão do plugin espera. Reinstale o pacote legion-control-helper como indica o README.",
+  "helperMissing": "Somente leitura: instale o auxiliar para alterar as configurações. Rode o comando de instalação do README do plugin no GitHub.",
+  "helperOutdated": "Somente leitura: o auxiliar instalado não é o que esta versão do plugin espera. Rode de novo o comando de instalação do README do plugin no GitHub.",
   "errorDenied": "Permissão negada. O auxiliar está instalado?",
   "errorFailed": "Não foi possível alterar a configuração."
 }
